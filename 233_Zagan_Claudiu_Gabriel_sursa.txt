@@ -1,0 +1,1077 @@
+-- CREARE SEQUENCE-URI --
+CREATE SEQUENCE seq_echipa
+START WITH 1
+INCREMENT BY 1
+NOCACHE
+NOCYCLE;
+CREATE SEQUENCE seq_sezon
+START WITH 1
+INCREMENT BY 1
+NOCACHE
+NOCYCLE;
+
+CREATE SEQUENCE seq_stadion
+START WITH 1
+INCREMENT BY 1
+NOCACHE
+NOCYCLE;
+
+CREATE SEQUENCE seq_antrenor
+START WITH 1
+INCREMENT BY 1
+NOCACHE
+NOCYCLE;
+
+
+CREATE SEQUENCE seq_competitie
+START WITH 1
+INCREMENT BY 1
+NOCACHE
+NOCYCLE;
+
+
+CREATE SEQUENCE seq_jucator
+START WITH 1
+INCREMENT BY 1
+NOCACHE
+NOCYCLE;
+
+CREATE SEQUENCE seq_post_tv
+START WITH 1
+INCREMENT BY 1
+NOCACHE
+NOCYCLE;
+
+CREATE SEQUENCE seq_meci
+START WITH 1
+INCREMENT BY 1
+NOCACHE
+NOCYCLE;
+CREATE SEQUENCE seq_gol
+START WITH 1
+INCREMENT BY 1
+NOCACHE
+NOCYCLE;
+
+CREATE SEQUENCE seq_cartonas
+START WITH 1
+INCREMENT BY 1
+NOCACHE
+NOCYCLE;
+
+CREATE SEQUENCE seq_pozitie
+START WITH 1
+INCREMENT BY 1
+NOCACHE
+NOCYCLE;
+
+-- CREARE TABELE -- 
+
+CREATE TABLE ECHIPA (
+    id_echipa number primary key, 
+    nume_echipa varchar2(100) not null,
+    tara varchar2(100) not null,
+    oras varchar2(100) not null 
+);
+
+CREATE TABLE SEZON (
+    id_sezon number primary key,
+    an_inceput number(4) NOT NULL,
+    an_sfarsit NUMBER(4) NOT NULL,
+    denumire VARCHAR2(20) NOT NULL,
+    CONSTRAINT chk_sezon_ani CHECK (an_sfarsit = an_inceput + 1)
+);
+
+CREATE TABLE ANTRENOR (
+    id_antrenor NUMBER PRIMARY KEY,
+    nume VARCHAR2(100) NOT NULL,
+    tip_antrenor VARCHAR2(50) NOT NULL,
+    data_nastere DATE NOT NULL,
+    nationalitate VARCHAR2(30) NOT NULL,
+    CONSTRAINT chk_tip_antrenor 
+        CHECK (tip_antrenor IN ('Principal', 'Secund', 'Interimar'))
+);
+
+CREATE TABLE STADION (
+    id_stadion NUMBER PRIMARY KEY,
+    nume_stadion VARCHAR2(100) NOT NULL,
+    capacitate NUMBER NOT NULL,
+    an_constructie NUMBER(4),
+    CONSTRAINT chk_capacitate CHECK (capacitate > 0)
+);
+
+CREATE TABLE COMPETITIE (
+    id_competitie NUMBER PRIMARY KEY,
+    nume_competitie VARCHAR2(100) NOT NULL,
+    tip_competitie VARCHAR2(100) NOT NULL,
+    CONSTRAINT chk_competitie 
+        CHECK (tip_competitie IN ('Campionat', 'Cupa', 'Competitie Internationala'))
+    
+);
+
+    ALTER TABLE competitie
+    ADD CONSTRAINT uq_competitie UNIQUE (nume_competitie);
+
+CREATE TABLE JUCATOR (
+    id_jucator NUMBER PRIMARY KEY,
+    nume VARCHAR2(100) NOT NULL,
+    data_nastere DATE NOT NULL,
+    nationalitate VARCHAR2(50) NOT NULL,
+    inaltime NUMBER,
+    la_masia CHAR(1) CHECK (la_masia in ('D', 'N'))
+);
+
+CREATE TABLE POZITIE (
+    id_pozitie NUMBER PRIMARY KEY,
+    nume_pozitie VARCHAR2(50) NOT NULL,
+    rol_general VARCHAR2(20)
+        CHECK (rol_general IN ('Portar', 'Fundas', 'Mijlocas', 'Atacant'))
+);
+CREATE TABLE POST_TV (
+    id_post NUMBER PRIMARY KEY, 
+    nume_post VARCHAR2(50) NOT NULL,
+    tara VARCHAR2(50) NOT NULL
+);
+
+CREATE TABLE MECI (
+    id_meci NUMBER PRIMARY KEY,
+    id_oponent NUMBER NOT NULL,
+    id_sezon NUMBER NOT NULL,
+    id_antrenor NUMBER NOT NULL,
+    id_stadion NUMBER NOT NULL,
+    id_competitie NUMBER NOT NULL,
+    data_meci DATE NOT NULL,
+    locatie VARCHAR2(20) NOT NULL,
+    nr_etapa NUMBER NOT NULL,   
+    goluri_barcelona NUMBER CHECK (goluri_barcelona >= 0),
+    goluri_oponent NUMBER CHECK (goluri_oponent >= 0),
+    
+    CONSTRAINT fk_meci_oponent FOREIGN KEY (id_oponent)
+        REFERENCES echipa(id_echipa),
+    
+    CONSTRAINT fk_meci_sezon FOREIGN KEY (id_sezon)
+        REFERENCES sezon(id_sezon),
+
+    CONSTRAINT fk_meci_antrenor FOREIGN KEY (id_antrenor)
+        REFERENCES antrenor(id_antrenor),
+
+    CONSTRAINT fk_meci_stadion FOREIGN KEY (id_stadion)
+        REFERENCES stadion(id_stadion),
+
+    CONSTRAINT fk_meci_competitie FOREIGN KEY (id_competitie)
+        REFERENCES competitie(id_competitie),
+    CONSTRAINT chk_locatie 
+        CHECK (locatie IN ('Acasa', 'Deplasare', 'Teren Neutru'))
+);
+
+CREATE TABLE GOL (
+    id_gol NUMBER PRIMARY KEY,
+    id_marcator NUMBER NOT NULL,
+    id_pasator NUMBER,
+    id_meci NUMBER NOT NULL,
+    tip_gol VARCHAR2(30) NOT NULL,
+    minut NUMBER(3) NOT NULL CHECK (minut BETWEEN 1 AND 125),
+    repriza NUMBER NOT NULL CHECK (repriza IN (1, 2, 3, 4)),
+
+    CONSTRAINT fk_gol_marcator FOREIGN KEY (id_marcator)
+        REFERENCES jucator(id_jucator),
+
+    CONSTRAINT fk_gol_pasator FOREIGN KEY (id_pasator)
+        REFERENCES jucator(id_jucator),
+
+    CONSTRAINT fk_gol_meci FOREIGN KEY (id_meci)
+        REFERENCES meci(id_meci),
+
+    CONSTRAINT chk_gol_marcator_pasator CHECK (id_pasator IS NULL OR id_pasator <> id_marcator)
+);
+
+CREATE TABLE CARTONAS (
+    id_cartonas NUMBER PRIMARY KEY,
+    id_jucator NUMBER NOT NULL,
+    id_meci NUMBER NOT NULL,
+    tip_cartonas VARCHAR2(10) NOT NULL CHECK (tip_cartonas in ('Galben', 'Rosu')),
+    minut NUMBER(3) NOT NULL CHECK (minut BETWEEN 1 AND 125),
+    repriza NUMBER NOT NULL CHECK (repriza IN (1, 2, 3, 4)),
+
+    CONSTRAINT fk_cartonas_jucator FOREIGN KEY (id_jucator)
+        REFERENCES jucator(id_jucator),
+
+    CONSTRAINT fk_cartonas_meci FOREIGN KEY (id_meci)
+        REFERENCES meci(id_meci)
+);
+CREATE TABLE PARTICIPARE_SEZON (
+    id_jucator NUMBER,
+    id_sezon NUMBER,
+    numar_tricou NUMBER NOT NULL,
+    rol VARCHAR2(30),
+
+    CONSTRAINT pk_participare_sezon PRIMARY KEY (id_jucator, id_sezon),
+
+    CONSTRAINT fk_ps_jucator FOREIGN KEY (id_jucator)
+        REFERENCES jucator(id_jucator),
+
+    CONSTRAINT fk_ps_sezon FOREIGN KEY (id_sezon)
+        REFERENCES sezon(id_sezon)
+);
+
+
+CREATE TABLE INCLUS_IN_LOT (
+    id_jucator NUMBER,
+    id_meci NUMBER,
+    titular CHAR(1) CHECK (titular IN ('D', 'N')),
+    minute_jucate NUMBER CHECK (minute_jucate BETWEEN 0 AND 125),
+
+    CONSTRAINT pk_inclus_in_lot PRIMARY KEY (id_jucator, id_meci),
+
+    CONSTRAINT fk_il_jucator FOREIGN KEY (id_jucator)
+        REFERENCES jucator(id_jucator),
+
+    CONSTRAINT fk_il_meci FOREIGN KEY (id_meci)
+        REFERENCES meci(id_meci)
+);
+
+CREATE TABLE POZITII_JUCATOR (
+    id_jucator NUMBER,
+    id_pozitie NUMBER,
+    este_principala CHAR(1) CHECK (este_principala IN ('D', 'N')),
+
+    CONSTRAINT pk_pozitii_jucator PRIMARY KEY (id_jucator, id_pozitie),
+
+    CONSTRAINT fk_pj_jucator FOREIGN KEY (id_jucator)
+        REFERENCES jucator(id_jucator),
+
+    CONSTRAINT fk_pj_pozitie FOREIGN KEY (id_pozitie)
+        REFERENCES pozitie(id_pozitie)
+);
+
+CREATE TABLE TRANSMISIE (
+    id_meci NUMBER,
+    id_post NUMBER,
+    ora_transmisie DATE,
+
+    CONSTRAINT pk_transmisie PRIMARY KEY (id_meci, id_post),
+
+    CONSTRAINT fk_transmisie_meci FOREIGN KEY (id_meci)
+        REFERENCES meci(id_meci),
+
+    CONSTRAINT fk_transmisie_post FOREIGN KEY (id_post)
+        REFERENCES post_tv(id_post)
+);
+
+
+
+-- INSERARI --
+
+INSERT INTO echipa VALUES (seq_echipa.NEXTVAL, 'FC Barcelona', 'Spania', 'Barcelona');
+INSERT INTO echipa VALUES (seq_echipa.NEXTVAL, 'Real Madrid', 'Spania', 'Madrid');
+INSERT INTO echipa VALUES (seq_echipa.NEXTVAL, 'Atletico Madrid', 'Spania', 'Madrid');
+INSERT INTO echipa VALUES (seq_echipa.NEXTVAL, 'Sevilla FC', 'Spania', 'Sevilla');
+INSERT INTO echipa VALUES (seq_echipa.NEXTVAL, 'Valencia CF', 'Spania', 'Valencia');
+INSERT INTO echipa VALUES (seq_echipa.NEXTVAL, 'Villarreal CF', 'Spania', 'Villarreal');
+INSERT INTO echipa VALUES (seq_echipa.NEXTVAL, 'Real Sociedad', 'Spania', 'San Sebastian');
+INSERT INTO echipa VALUES (seq_echipa.NEXTVAL, 'Athletic Bilbao', 'Spania', 'Bilbao');
+INSERT INTO echipa VALUES (seq_echipa.NEXTVAL, 'Real Betis', 'Spania', 'Sevilla');
+INSERT INTO echipa VALUES (seq_echipa.NEXTVAL, 'Girona FC', 'Spania', 'Girona');
+
+INSERT INTO sezon VALUES (seq_sezon.NEXTVAL, 2015, 2016, '2015/2016');
+INSERT INTO sezon VALUES (seq_sezon.NEXTVAL, 2016, 2017, '2016/2017');
+INSERT INTO sezon VALUES (seq_sezon.NEXTVAL, 2017, 2018, '2017/2018');
+INSERT INTO sezon VALUES (seq_sezon.NEXTVAL, 2018, 2019, '2018/2019');
+INSERT INTO sezon VALUES (seq_sezon.NEXTVAL, 2019, 2020, '2019/2020');
+INSERT INTO sezon VALUES (seq_sezon.NEXTVAL, 2020, 2021, '2020/2021');
+INSERT INTO sezon VALUES (seq_sezon.NEXTVAL, 2021, 2022, '2021/2022');
+INSERT INTO sezon VALUES (seq_sezon.NEXTVAL, 2022, 2023, '2022/2023');
+INSERT INTO sezon VALUES (seq_sezon.NEXTVAL, 2023, 2024, '2023/2024');
+INSERT INTO sezon VALUES (seq_sezon.NEXTVAL, 2024, 2025, '2024/2025');
+
+INSERT INTO stadion VALUES (seq_stadion.NEXTVAL, 'Spotify Camp Nou', 99354, 1957);
+INSERT INTO stadion VALUES (seq_stadion.NEXTVAL, 'Santiago Bernabeu', 81044, 1947);
+INSERT INTO stadion VALUES (seq_stadion.NEXTVAL, 'Metropolitano', 68456, 2017);
+INSERT INTO stadion VALUES (seq_stadion.NEXTVAL, 'Ramon Sanchez Pizjuan', 43883, 1958);
+INSERT INTO stadion VALUES (seq_stadion.NEXTVAL, 'Mestalla', 48600, 1923);
+INSERT INTO stadion VALUES (seq_stadion.NEXTVAL, 'Estadio de la Ceramica', 23500, 1923);
+INSERT INTO stadion VALUES (seq_stadion.NEXTVAL, 'Reale Arena', 39500, 1993);
+INSERT INTO stadion VALUES (seq_stadion.NEXTVAL, 'San Mames', 53289, 2013);
+INSERT INTO stadion VALUES (seq_stadion.NEXTVAL, 'Benito Villamarin', 60721, 1929);
+INSERT INTO stadion VALUES (seq_stadion.NEXTVAL, 'Montilivi', 14624, 1970);
+
+INSERT INTO competitie VALUES (seq_competitie.NEXTVAL, 'La Liga', 'Campionat');
+INSERT INTO competitie VALUES (seq_competitie.NEXTVAL, 'Copa del Rey', 'Cupa');
+INSERT INTO competitie VALUES (seq_competitie.NEXTVAL, 'Supercopa de Espana', 'Cupa');
+INSERT INTO competitie VALUES (seq_competitie.NEXTVAL, 'UEFA Champions League', 'Competitie Internationala');
+INSERT INTO competitie VALUES (seq_competitie.NEXTVAL, 'UEFA Europa League', 'Competitie Internationala');
+INSERT INTO competitie VALUES (seq_competitie.NEXTVAL, 'Club World Cup', 'Competitie Internationala');
+INSERT INTO competitie VALUES (seq_competitie.NEXTVAL, 'Joan Gamper Trophy', 'Cupa');
+INSERT INTO competitie VALUES (seq_competitie.NEXTVAL, 'International Champions Cup', 'Competitie Internationala');
+INSERT INTO competitie VALUES (seq_competitie.NEXTVAL, 'Super Cup Europe', 'Competitie Internationala');
+INSERT INTO competitie VALUES (seq_competitie.NEXTVAL, 'Friendly Match', 'Cupa');
+
+INSERT INTO antrenor VALUES (seq_antrenor.NEXTVAL, 'Luis Enrique', 'Principal', DATE '1970-05-08', 'Spania');
+INSERT INTO antrenor VALUES (seq_antrenor.NEXTVAL, 'Ernesto Valverde', 'Principal', DATE '1964-02-09', 'Spania');
+INSERT INTO antrenor VALUES (seq_antrenor.NEXTVAL, 'Quique Setien', 'Principal', DATE '1958-09-27', 'Spania');
+INSERT INTO antrenor VALUES (seq_antrenor.NEXTVAL, 'Hansi Flick', 'Principal', DATE '1963-03-21', 'Germania');
+INSERT INTO antrenor VALUES (seq_antrenor.NEXTVAL, 'Xavi Hernandez', 'Principal', DATE '1980-01-25', 'Spania');
+INSERT INTO antrenor VALUES (seq_antrenor.NEXTVAL, 'Sergi Barjuan', 'Interimar', DATE '1971-12-28', 'Spania');
+INSERT INTO antrenor VALUES (seq_antrenor.NEXTVAL, 'Rafael Marquez', 'Secund', DATE '1979-02-13', 'Mexic');
+INSERT INTO antrenor VALUES (seq_antrenor.NEXTVAL, 'Oscar Hernandez', 'Secund', DATE '1972-04-26', 'Spania');
+INSERT INTO antrenor VALUES (seq_antrenor.NEXTVAL, 'Jon Aspiazu', 'Secund', DATE '1967-04-02', 'Spania');
+INSERT INTO antrenor VALUES (seq_antrenor.NEXTVAL, 'Domenech Torrent', 'Interimar', DATE '1962-07-14', 'Spania');
+
+INSERT INTO pozitie VALUES (seq_pozitie.NEXTVAL, 'Portar', 'Portar');
+INSERT INTO pozitie VALUES (seq_pozitie.NEXTVAL, 'Fundas Central', 'Fundas');
+INSERT INTO pozitie VALUES (seq_pozitie.NEXTVAL, 'Fundas Dreapta', 'Fundas');
+INSERT INTO pozitie VALUES (seq_pozitie.NEXTVAL, 'Fundas Stanga', 'Fundas');
+INSERT INTO pozitie VALUES (seq_pozitie.NEXTVAL, 'Mijlocas Defensiv', 'Mijlocas');
+INSERT INTO pozitie VALUES (seq_pozitie.NEXTVAL, 'Mijlocas Central', 'Mijlocas');
+INSERT INTO pozitie VALUES (seq_pozitie.NEXTVAL, 'Mijlocas Ofensiv', 'Mijlocas');
+INSERT INTO pozitie VALUES (seq_pozitie.NEXTVAL, 'Extrema Dreapta', 'Atacant');
+INSERT INTO pozitie VALUES (seq_pozitie.NEXTVAL, 'Extrema Stanga', 'Atacant');
+INSERT INTO pozitie VALUES (seq_pozitie.NEXTVAL, 'Varf', 'Atacant');
+
+INSERT INTO post_tv VALUES (seq_post_tv.NEXTVAL, 'Digi Sport', 'Romania');
+INSERT INTO post_tv VALUES (seq_post_tv.NEXTVAL, 'Orange Sport', 'Romania');
+INSERT INTO post_tv VALUES (seq_post_tv.NEXTVAL, 'Movistar+', 'Spania');
+INSERT INTO post_tv VALUES (seq_post_tv.NEXTVAL, 'DAZN', 'Spania');
+INSERT INTO post_tv VALUES (seq_post_tv.NEXTVAL, 'BT Sport', 'Marea Britanie');
+INSERT INTO post_tv VALUES (seq_post_tv.NEXTVAL, 'Sky Sports', 'Marea Britanie');
+INSERT INTO post_tv VALUES (seq_post_tv.NEXTVAL, 'ESPN', 'SUA');
+INSERT INTO post_tv VALUES (seq_post_tv.NEXTVAL, 'beIN Sports', 'Qatar');
+INSERT INTO post_tv VALUES (seq_post_tv.NEXTVAL, 'RMC Sport', 'Franta');
+INSERT INTO post_tv VALUES (seq_post_tv.NEXTVAL, 'Canal+', 'Franta');
+
+
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Lionel Messi', DATE '1987-06-24', 'Argentina', 170, 'N');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Neymar Jr', DATE '1992-02-05', 'Brazilia', 175, 'N');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Luis Suarez', DATE '1987-01-24', 'Uruguay', 182, 'N');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Robert Lewandowski', DATE '1988-08-21', 'Polonia', 185, 'N');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Pedri', DATE '2002-11-25', 'Spania', 174, 'N');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Frenkie de Jong', DATE '1997-05-12', 'Olanda', 180, 'N');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Raphinha', DATE '1996-12-14', 'Brazilia', 176, 'N');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Lamine Yamal', DATE '2007-07-13', 'Spania', 180, 'D');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Ronald Araujo', DATE '1999-03-07', 'Uruguay', 188, 'N');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Pau Cubarsi', DATE '2007-01-22', 'Spania', 184, 'D');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Ferran Torres', DATE '2000-02-29', 'Spania', 184, 'N');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Jules Kounde', DATE '1998-11-12', 'Franta', 180, 'N');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Alejandro Balde', DATE '2003-10-18', 'Spania', 175, 'D');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Fermin Lopez', DATE '2003-05-11', 'Spania', 174, 'D');
+INSERT INTO jucator VALUES (seq_jucator.NEXTVAL, 'Gerard Martin', DATE '2008-05-11', 'Spania', 185, 'D');
+
+-- Sezon 2023/2024 – La Liga
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 2, 9, 5, 1, 1, DATE '2023-10-28', 'Acasa', 1, 2, 1);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 3, 9, 5, 3, 1, DATE '2023-11-25', 'Deplasare', 2, 1, 1);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 4, 9, 5, 4, 1, DATE '2023-12-03', 'Deplasare', 3, 3, 0);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 5, 9, 5, 5, 1, DATE '2023-12-17', 'Deplasare', 4, 1, 2);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 6, 9, 5, 6, 1, DATE '2024-01-27', 'Deplasare', 5, 4, 0);
+
+-- Sezon 2023/2024 – Champions League
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 7, 9, 5, 1, 4, DATE '2023-09-19', 'Acasa', 1, 5, 0);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 8, 9, 5, 8, 4, DATE '2023-10-04', 'Deplasare', 2, 2, 1);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 9, 9, 5, 9, 4, DATE '2023-10-25', 'Deplasare', 3, 1, 1);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 7, 9, 5, 1, 4, DATE '2023-11-07', 'Acasa', 4, 3, 1);
+
+-- Sezon 2022/2023 – La Liga
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 2, 8, 5, 1, 1, DATE '2022-10-16', 'Acasa', 1, 3, 1);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 3, 8, 5, 3, 1, DATE '2022-11-08', 'Deplasare', 2, 0, 1);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 4, 8, 5, 4, 1, DATE '2023-02-05', 'Deplasare', 3, 2, 0);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 5, 8, 5, 5, 1, DATE '2023-03-19', 'Deplasare', 4, 1, 1);
+
+-- Sezon 2022/2023 – Europa League
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 6, 8, 5, 6, 5, DATE '2023-02-23', 'Deplasare', 1, 2, 3);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 6, 8, 5, 1, 5, DATE '2023-03-02', 'Acasa', 2, 1, 2);
+
+-- Sezon 2018/2019 – Champions League
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 2, 4, 1, 1, 4, DATE '2019-05-01', 'Acasa', 1, 3, 0);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 2, 4, 1, 2, 4, DATE '2019-05-07', 'Deplasare', 2, 0, 4);
+
+-- Sezon 2016/2017 – La Liga
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 2, 2, 1, 1, 1, DATE '2017-04-23', 'Acasa', 1, 3, 2);
+INSERT INTO meci VALUES (seq_meci.NEXTVAL, 3, 2, 1, 3, 1, DATE '2017-03-19', 'Deplasare', 2, 1, 1);
+
+
+
+-- MECI 1
+INSERT INTO inclus_in_lot VALUES (1, 1, 'D', 90);  -- Messi
+INSERT INTO inclus_in_lot VALUES (4, 1, 'D', 90);  -- Lewandowski
+INSERT INTO inclus_in_lot VALUES (5, 1, 'D', 85);  -- Pedri
+
+-- MECI 2
+INSERT INTO inclus_in_lot VALUES (1, 2, 'D', 90);
+INSERT INTO inclus_in_lot VALUES (6, 2, 'D', 90);  -- De Jong
+INSERT INTO inclus_in_lot VALUES (9, 2, 'D', 90);  -- Araujo
+
+-- MECI 3
+INSERT INTO inclus_in_lot VALUES (2, 3, 'D', 88);  -- Neymar
+INSERT INTO inclus_in_lot VALUES (3, 3, 'D', 90);  -- Suarez
+INSERT INTO inclus_in_lot VALUES (1, 3, 'D', 90);
+
+-- MECI 4
+INSERT INTO inclus_in_lot VALUES (4, 4, 'D', 90);
+INSERT INTO inclus_in_lot VALUES (5, 4, 'D', 90);
+INSERT INTO inclus_in_lot VALUES (7, 4, 'N', 30);  -- Raphinha
+
+-- MECI 5
+INSERT INTO inclus_in_lot VALUES (10, 5, 'D', 90); -- Cubarsi
+INSERT INTO inclus_in_lot VALUES (9, 5, 'D', 90);
+INSERT INTO inclus_in_lot VALUES (13, 5, 'D', 85); -- Balde
+
+-- MECI 6
+INSERT INTO inclus_in_lot VALUES (14, 6, 'D', 90); -- Fermin
+INSERT INTO inclus_in_lot VALUES (5, 6, 'D', 90);
+INSERT INTO inclus_in_lot VALUES (8, 6, 'N', 20);  -- Yamal
+
+-- MECI 7
+INSERT INTO inclus_in_lot VALUES (1, 7, 'D', 90);
+INSERT INTO inclus_in_lot VALUES (4, 7, 'D', 90);
+INSERT INTO inclus_in_lot VALUES (6, 7, 'D', 90);
+
+-- MECI 8
+INSERT INTO inclus_in_lot VALUES (7, 8, 'D', 90);
+INSERT INTO inclus_in_lot VALUES (8, 8, 'D', 75);
+INSERT INTO inclus_in_lot VALUES (5, 8, 'D', 90);
+
+-- MECI 9
+INSERT INTO inclus_in_lot VALUES (9, 9, 'D', 90);
+INSERT INTO inclus_in_lot VALUES (12, 9, 'D', 90); -- Kounde
+INSERT INTO inclus_in_lot VALUES (11, 9, 'N', 25); -- Ferran
+
+-- MECI 10
+INSERT INTO inclus_in_lot VALUES (1, 10, 'D', 90);
+INSERT INTO inclus_in_lot VALUES (4, 10, 'D', 90);
+INSERT INTO inclus_in_lot VALUES (6, 10, 'D', 90);
+
+
+-- MECI 1
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 1, 5, 1, 'Actiune', 23, 1, 'N'); -- Messi, assist Pedri
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 4, 1, 1, 'Actiune', 67, 2, 'N'); -- Lewa, assist Messi
+
+-- MECI 2
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 1, 6, 2, 'Actiune', 34, 1, 'N'); -- Messi
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 9, NULL, 2, 'Cap', 78, 2, 'N'); -- Araujo
+
+-- MECI 3
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 3, 2, 3, 'Actiune', 15, 1, 'N'); -- Suarez
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 1, 3, 3, 'Actiune', 52, 2, 'N'); -- Messi
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 1, 3, 3, 'Penalty', 58, 2, 'N'); -- Messi
+
+-- MECI 4
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 4, 5, 4, 'Penalty', 44, 1, 'N');
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 7, 4, 4, 'Actiune', 88, 2, 'N'); -- Raphinha
+
+-- MECI 5
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 9, NULL, 5, 'Cap', 61, 2, 'N'); -- Araujo
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 13, 10, 5, 'Actiune', 109, 4, 'N'); -- Balde, ET
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 10,NULL,5,'Actiune', 18,1,'N'); -- Cubarsi
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 10, 5, 5,'Actiune', 77,2,'N'); -- Pedri
+
+-- MECI 6
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 5, 14, 6, 'Actiune', 27, 1, 'N'); -- Pedri
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 8, 4, 6, 'Actiune', 83, 2, 'N'); -- Yamal
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 4, 8, 6, 'Actiune', 88, 2, 'N'); -- Lewa
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 8, 4, 6, 'Penalty', 15, 1, 'N'); -- Yamal
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 7, NULL, 6, 'Actiune', 93, 2, 'N'); -- Raphinha
+-- MECI 7
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 1, 6, 7, 'Lovitura libera', 12, 1, 'N');
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 4, 1, 7, 'Actiune', 70, 2, 'N');
+
+-- MECI 8
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 7, 5, 8, 'Actiune', 31, 1, 'N');
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 8, 7, 8, 'Actiune', 90, 2, 'N');
+
+-- MECI 9
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 12, 9, 9, 'Actiune', 40, 1, 'N'); -- Kounde
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 11, NULL, 9, 'Actiune', 118, 4, 'N'); -- Ferran, ET
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 11, 7, 9, 'Actiune', 110, 4, 'N'); -- Ferran, ET
+
+-- MECI 10
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 1, 4, 10, 'Actiune', 55, 2, 'N');
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 4, NULL, 10, 'Penalty', 92, 2, 'N');
+
+-- AUTOGOL 
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 9, NULL, 10, 'Autogol', 19, 1, 'D');
+INSERT INTO gol VALUES (seq_gol.NEXTVAL, 12, NULL, 11, 'Autogol', 32, 1, 'D');
+
+
+-- MECI 1
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 5, 1, 'Galben', 34, 1);  -- Pedri
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 4, 1, 'Galben', 78, 2);  -- Lewandowski
+
+-- MECI 2
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 9, 2, 'Galben', 45, 1);  -- Araujo
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 6, 2, 'Galben', 66, 2);  -- De Jong
+
+-- MECI 3
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 2, 3, 'Galben', 29, 1);  -- Neymar
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 3, 3, 'Rosu', 81, 2);    -- Suarez
+
+-- MECI 4
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 5, 4, 'Galben', 51, 2);  -- Pedri
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 7, 4, 'Galben', 89, 2);  -- Raphinha
+
+-- MECI 5
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 10, 5, 'Galben', 12, 1); -- Cubarsi
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 13, 5, 'Galben', 74, 2); -- Balde
+
+-- MECI 6
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 14, 6, 'Galben', 40, 1); -- Fermin
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 8, 6, 'Galben', 92, 2);  -- Yamal
+
+-- MECI 7
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 1, 7, 'Galben', 18, 1);  -- Messi
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 6, 7, 'Galben', 64, 2);  -- De Jong
+
+-- MECI 8
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 7, 8, 'Galben', 27, 1);  -- Raphinha
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 8, 8, 'Galben', 71, 2);  -- Yamal
+
+-- MECI 9
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 12, 9, 'Galben', 38, 1); -- Kounde
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 11, 9, 'Galben', 117, 4);-- Ferran (ET)
+
+-- MECI 10
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 4, 10, 'Galben', 53, 2); -- Lewandowski
+INSERT INTO cartonas VALUES (seq_cartonas.NEXTVAL, 1, 10, 'Rosu', 95, 2);   -- Messi
+
+
+-- Sezon 2018/2019
+INSERT INTO participare_sezon VALUES (1, 4, 10, 'Capitan');   -- Messi
+INSERT INTO participare_sezon VALUES (2, 4, 11, 'Titular');   -- Neymar
+INSERT INTO participare_sezon VALUES (3, 4, 9,  'Titular');   -- Suarez
+INSERT INTO participare_sezon VALUES (9, 4, 4,  'Titular');   -- Araujo
+INSERT INTO participare_sezon VALUES (12,4, 23, 'Rezerva');   -- Kounde
+
+-- Sezon 2022/2023
+INSERT INTO participare_sezon VALUES (4, 8, 9,  'Titular');   -- Lewandowski
+INSERT INTO participare_sezon VALUES (5, 8, 8,  'Titular');   -- Pedri
+INSERT INTO participare_sezon VALUES (6, 8, 21, 'Titular');   -- De Jong
+INSERT INTO participare_sezon VALUES (11,8, 11, 'Rezerva');   -- Ferran
+INSERT INTO participare_sezon VALUES (13,8, 28, 'Titular');   -- Balde
+
+-- Sezon 2023/2024
+INSERT INTO participare_sezon VALUES (5, 9, 8,  'Titular');   -- Pedri
+INSERT INTO participare_sezon VALUES (6, 9, 21, 'Titular');   -- De Jong
+INSERT INTO participare_sezon VALUES (8, 9, 27, 'Titular');   -- Yamal
+INSERT INTO participare_sezon VALUES (14,9, 16, 'Rezerva');   -- Fermin
+INSERT INTO participare_sezon VALUES (10,9, 33, 'Rezerva');   -- Cubarsi
+
+
+
+INSERT INTO pozitii_jucator VALUES (1, 8, 'D');  -- Messi - Extrema dreapta
+INSERT INTO pozitii_jucator VALUES (1, 7, 'N');  -- Messi - Mijlocas ofensiv
+
+INSERT INTO pozitii_jucator VALUES (2, 9, 'D');  -- Neymar - Extrema stanga
+
+INSERT INTO pozitii_jucator VALUES (3, 10, 'D'); -- Suarez - Varf
+
+INSERT INTO pozitii_jucator VALUES (4, 10, 'D'); -- Lewandowski - Varf
+
+INSERT INTO pozitii_jucator VALUES (5, 6, 'D');  -- Pedri - Mijlocas central
+INSERT INTO pozitii_jucator VALUES (5, 7, 'N');  -- Pedri - Mijlocas ofensiv
+
+INSERT INTO pozitii_jucator VALUES (6, 6, 'D');  -- De Jong - Mijlocas central
+INSERT INTO pozitii_jucator VALUES (6, 5, 'N');  -- De Jong - Mijlocas defensiv
+
+INSERT INTO pozitii_jucator VALUES (7, 8, 'D');  -- Raphinha - Extrema dreapta
+
+INSERT INTO pozitii_jucator VALUES (8, 9, 'D');  -- Lamine Yamal - Extrema stanga
+
+INSERT INTO pozitii_jucator VALUES (9, 2, 'D');  -- Araujo - Fundas central
+
+INSERT INTO pozitii_jucator VALUES (10, 2, 'D'); -- Cubarsi - Fundas central
+
+INSERT INTO pozitii_jucator VALUES (13, 4, 'D'); -- Balde - Fundas stanga
+
+
+-- MECI 1
+INSERT INTO transmisie VALUES (1, 1, TIMESTAMP '2023-10-28 21:00:00');
+INSERT INTO transmisie VALUES (1, 3, TIMESTAMP '2023-10-28 21:00:00');
+
+-- MECI 2
+INSERT INTO transmisie VALUES (2, 2, TIMESTAMP '2023-11-25 22:00:00');
+INSERT INTO transmisie VALUES (2, 6, TIMESTAMP '2023-11-25 22:00:00');
+
+-- MECI 3
+INSERT INTO transmisie VALUES (3, 3, TIMESTAMP '2023-12-03 19:30:00');
+
+-- MECI 4
+INSERT INTO transmisie VALUES (4, 4, TIMESTAMP '2023-12-17 21:00:00');
+
+-- MECI 5
+INSERT INTO transmisie VALUES (5, 1, TIMESTAMP '2024-01-27 18:30:00');
+INSERT INTO transmisie VALUES (5, 2, TIMESTAMP '2024-01-27 18:30:00');
+
+-- MECI 6
+INSERT INTO transmisie VALUES (6, 7, TIMESTAMP '2024-02-10 21:00:00');
+
+-- MECI 7
+INSERT INTO transmisie VALUES (7, 3, TIMESTAMP '2023-09-19 21:00:00');
+INSERT INTO transmisie VALUES (7, 8, TIMESTAMP '2023-09-19 21:00:00');
+
+-- MECI 8
+INSERT INTO transmisie VALUES (8, 9, TIMESTAMP '2023-10-04 22:00:00');
+
+-- MECI 9
+INSERT INTO transmisie VALUES (9, 10, TIMESTAMP '2023-10-25 21:00:00');
+
+-- MECI 10
+INSERT INTO transmisie VALUES (10, 1, TIMESTAMP '2022-10-16 20:00:00');
+
+-- Exercitiul 6
+
+CREATE OR REPLACE PROCEDURE statistica_goluri_sezon (
+    p_id_sezon IN NUMBER
+)
+IS  
+    TYPE t_lista_meciuri is VARRAY(60) of NUMBER;
+    TYPE t_gol is RECORD (
+        id_jucator NUMBER,  
+        id_meci NUMBER
+    );
+    TYPE t_lista_goluri is TABLE of t_gol;
+    TYPE t_stat_goluri is TABLE of NUMBER INDEX BY PLS_INTEGER;
+    
+    v_meciuri t_lista_meciuri := t_lista_meciuri();
+    v_goluri t_lista_goluri := t_lista_goluri();
+    v_stat t_stat_goluri;
+    i NUMBER := 0;
+BEGIN
+
+    FOR r in (
+        SELECT id_meci
+        from meci 
+        where id_sezon = p_id_sezon
+    ) LOOP 
+        i := i + 1;
+        v_meciuri.EXTEND;
+        v_meciuri(i) := r.id_meci;
+    END LOOP;
+    
+    FOR i in 1..v_meciuri.COUNT LOOP
+        FOR g in (
+            select id_marcator 
+            from gol 
+            where id_meci = v_meciuri(i)
+        ) LOOP
+            v_goluri.EXTEND;
+            v_goluri(v_goluri.LAST).id_jucator := g.id_marcator;
+            v_goluri(v_goluri.LAST).id_meci := v_meciuri(i);
+        END LOOP;
+    END LOOP;
+    
+    FOR i in 1..v_goluri.COUNT LOOP
+        IF v_stat.EXISTS(v_goluri(i).id_jucator) THEN
+            v_stat(v_goluri(i).id_jucator) := v_stat(v_goluri(i).id_jucator) + 1;
+        ELSE 
+            v_stat(v_goluri(i).id_jucator) := 1;
+        END IF;
+    END LOOP;
+    
+    -- afisare
+    DBMS_OUTPUT.PUT_LINE('STATISTICA GOLURI SEZON: ' || p_id_sezon);
+    
+    FOR j IN v_stat.FIRST .. v_stat.LAST LOOP
+        IF v_stat.EXISTS(j) THEN 
+            DECLARE
+                v_nume VARCHAR2(100);
+            BEGIN 
+                select nume 
+                into v_nume
+                from jucator 
+                where id_jucator = j;
+                
+                DBMS_OUTPUT.PUT_LINE( v_nume || ' -> ' || v_stat(j) || ' goluri');
+            END;
+        END IF;
+    END LOOP;
+END;
+/
+    
+    
+SET SERVEROUTPUT ON;
+BEGIN
+    statistica_goluri_sezon(9);
+END;
+/
+
+
+-- Exercitiul 7
+
+
+CREATE OR REPLACE PROCEDURE afisare_marcatori_meciuri (
+    p_id_sezon IN NUMBER
+)
+IS 
+
+-- cursor principal 
+    CURSOR c_meciuri is
+        SELECT m.id_meci, m.data_meci, c.nume_competitie, e.nume_echipa,
+               m.goluri_barcelona, m.goluri_oponent
+        from meci m 
+        join competitie c on c.id_competitie = m.id_competitie
+        join echipa e on e.id_echipa = m.id_oponent
+        where m.id_sezon = p_id_sezon;
+
+
+-- cursor parametrizat 
+    CURSOR c_marcatori (p_id_meci NUMBER) IS
+        SELECT G.ID_MARCATOR , j.nume, g.minut, g.tip_gol
+        FROM GOL G
+        join jucator j on j.id_jucator = g.id_marcator
+        WHERE g.id_meci = p_id_meci
+        order by g.minut;
+    
+BEGIN 
+    FOR r_meci in c_meciuri LOOP
+        DBMS_OUTPUT.PUT_LINE(
+        'Barcelona vs ' || r_meci.nume_echipa || ' ' 
+        || r_meci.goluri_barcelona || ' - ' || r_meci.goluri_oponent );
+        DECLARE
+            v_exista_gol_in_meci BOOLEAN := FALSE;
+        BEGIN
+        FOR r_gol in c_marcatori(r_meci.id_meci) LOOP
+            v_exista_gol_in_meci := TRUE;
+            DBMS_OUTPUT.PUT_line('  -> ' ||r_gol.nume || ' a marcat in minutul ' || r_gol.minut || ' ' || r_gol.tip_gol);
+        END LOOP;
+        
+        IF NOT v_exista_gol_in_meci THEN 
+            DBMS_OUTPUT.PUT_LINE('----> FARA GOLURI MARCATE <----' );
+        END IF;
+        END;
+    END LOOP;
+END; 
+/
+
+-- testare
+set serveroutput on;
+begin 
+    afisare_marcatori_meciuri(9);
+end;
+/
+
+
+-- Cerinta 8
+CREATE OR REPLACE FUNCTION f_numar_goluri 
+    (p_nume_jucator jucator.nume%TYPE,
+    p_id_sezon NUMBER,
+    p_nume_competitie competitie.nume_competitie%TYPE)
+RETURN NUMBER
+IS
+    v_numar_goluri NUMBER;
+    v_dummy NUMBER;
+BEGIN
+    -- verificare existenta sezon
+    BEGIN
+        SELECT 1 
+        INTO v_dummy
+        FROM sezon 
+        where id_sezon = p_id_sezon;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN 
+            RAISE_APPLICATION_ERROR(-20503,
+            'NU EXISTA SEZONUL CU ID-UL ' || p_id_sezon);
+    END;
+    -- verificare existenta competitie
+    BEGIN 
+        SELECT 1 
+        INTO v_dummy
+        from competitie
+        where nume_competitie = p_nume_competitie;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN 
+        RAISE_APPLICATION_ERROR(-20504,
+            'NU EXISTA COMPETITIA CU NUMELE ' || p_nume_competitie);
+    END;
+    BEGIN
+        -- verificare existenta jucator
+        SELECT id_jucator 
+        into v_dummy 
+        from jucator 
+        where lower(nume) = lower(p_nume_jucator);
+        -- nummaram golurile
+        SELECT COUNT(*)
+        into v_numar_goluri
+        from gol g
+        join meci m on g.id_meci = m.id_meci
+        join jucator j on j.id_jucator = g.id_marcator
+        join competitie c on c.id_competitie = m.id_competitie
+        where lower(j.nume) = lower(p_nume_jucator)
+        and lower(c.nume_competitie) = lower(p_nume_competitie)
+        and m.id_sezon = p_id_sezon
+        ;
+        return v_numar_goluri;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN 
+            RAISE_APPLICATION_ERROR(-20500,
+            'NU EXISTA NICIUN JUCATOR CU NUMELE ' || p_nume_jucator
+            );
+        WHEN TOO_MANY_ROWS THEN
+            RAISE_APPLICATION_ERROR(-20501,
+            'EXISTA MAI MULTI JUCATORI CU NUMELE ' || p_nume_jucator
+            );
+        WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(-20502,
+            'EROARE NEASTEPTATA!'
+            );
+    END;
+END;
+/
+
+-- testare
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Goluri marcate: ' || f_numar_goluri('Lionel Messi', 9, 'La Liga'));
+END;
+/
+
+
+-- Exercitiul 9
+
+CREATE OR REPLACE PROCEDURE p_statistica_jucator_barcelona (
+    p_nume_jucator IN jucator.nume%TYPE,
+    p_id_sezon     IN sezon.id_sezon%TYPE
+)
+IS
+    -- exceptii definite de utilizator
+    e_jucator_inexistent EXCEPTION;
+    e_fara_sezoane EXCEPTION;
+    e_jucator_fara_meciuri EXCEPTION;
+
+    v_id_jucator jucator.id_jucator%TYPE;
+
+    v_nr_sezoane NUMBER;
+    v_nr_meciuri NUMBER;
+    v_minute NUMBER;
+    v_goluri NUMBER;
+    v_cartonase NUMBER;
+    v_meciuri_titular NUMBER;
+BEGIN
+    -- verificare existenta jucator
+    BEGIN
+        SELECT id_jucator
+        INTO v_id_jucator
+        FROM jucator
+        WHERE LOWER(nume) = LOWER(p_nume_jucator);
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE e_jucator_inexistent;
+        WHEN TOO_MANY_ROWS THEN
+            RAISE_APPLICATION_ERROR(
+                -20901,
+                'Exista mai multi jucatori cu numele ' || p_nume_jucator
+            );
+    END;
+
+    -- verificare ca a jucat la barcelona cel putin un sezon
+    SELECT COUNT(*)
+    INTO v_nr_sezoane
+    FROM participare_sezon
+    WHERE id_jucator = v_id_jucator
+        AND id_sezon <= p_id_sezon;
+
+    IF v_nr_sezoane = 0 THEN
+        RAISE e_fara_sezoane;
+    END IF;
+
+    -- calcul statistica overall in toata cariera lui la Barcelona
+    SELECT -- aici adunam statisticile din toate meciurile
+        COUNT(*) AS nr_meciuri,
+        SUM(minute_jucate) AS minute_jucate,
+        SUM(goluri) AS goluri,
+        SUM(cartonase) AS cartonase,
+        SUM(titular) AS meciuri_titular
+    INTO
+        v_nr_meciuri,
+        v_minute,
+        v_goluri,
+        v_cartonase,
+        v_meciuri_titular
+    FROM ( 
+        SELECT -- aici luam fiecare meci pe rand si calculam id_meci, minute_jucate, titular/nu, goluri, cartonase
+            il.id_meci,
+            il.minute_jucate,
+            CASE WHEN il.titular = 'D' THEN 1 ELSE 0 END AS titular,
+            COUNT(DISTINCT g.id_gol) AS goluri,
+            COUNT(DISTINCT c.id_cartonas) AS cartonase
+        FROM participare_sezon ps
+        JOIN inclus_in_lot il
+            ON ps.id_jucator = il.id_jucator
+        JOIN meci m
+            ON il.id_meci = m.id_meci
+           AND ps.id_sezon = m.id_sezon
+        LEFT JOIN gol g 
+            ON g.id_meci = m.id_meci
+           AND g.id_marcator = ps.id_jucator
+        LEFT JOIN cartonas c
+            ON c.id_meci = m.id_meci
+           AND c.id_jucator = ps.id_jucator
+        WHERE ps.id_jucator = v_id_jucator
+        AND ps.id_sezon <= p_id_sezon
+        GROUP BY
+            il.id_meci,
+            il.minute_jucate,
+            il.titular
+    );
+
+    -- exceptie jucator aflat in lotul barcelonei, dar nu are niciun meci.
+    IF v_nr_meciuri = 0 THEN
+        RAISE e_jucator_fara_meciuri;
+    END IF;
+
+    -- afisare rezultate
+    
+    
+    DBMS_OUTPUT.PUT_LINE('Statistica jucator: ' || p_nume_jucator);
+    DBMS_OUTPUT.PUT_LINE('Sezoane la Barcelona: ' || v_nr_sezoane);
+    DBMS_OUTPUT.PUT_LINE('Meciuri jucate: ' || v_nr_meciuri);
+    DBMS_OUTPUT.PUT_LINE('Minute jucate: ' || v_minute);
+    DBMS_OUTPUT.PUT_LINE('Goluri marcate: ' || v_goluri);
+    DBMS_OUTPUT.PUT_LINE('Cartonase primite: ' || v_cartonase);
+    DBMS_OUTPUT.PUT_LINE('Meciuri ca titular: ' || v_meciuri_titular);
+
+
+EXCEPTION
+    WHEN e_jucator_inexistent THEN
+        RAISE_APPLICATION_ERROR(
+            -20902,
+            'Nu exista jucatorul cu numele ' || p_nume_jucator
+        );
+
+    WHEN e_fara_sezoane THEN
+        RAISE_APPLICATION_ERROR(
+            -20903,
+            'Jucatorul ' || p_nume_jucator ||
+            ' nu a facut parte din lot in niciun sezon'
+        );
+
+    WHEN e_jucator_fara_meciuri THEN
+        RAISE_APPLICATION_ERROR(
+            -20904,
+            'Jucatorul ' || p_nume_jucator ||
+            ' a facut parte din lot, dar nu a fost utilizat in niciun meci'
+        );
+
+    WHEN OTHERS THEN
+        RAISE_APPLICATION_ERROR(
+            -20999,
+            'Eroare neasteptata in procedura de statistica'
+        );
+END;
+/
+
+-- 10 
+
+CREATE OR REPLACE TRIGGER trg_validare_lot_la_liga
+AFTER INSERT ON participare_sezon
+DECLARE
+    v_nr_jucatori NUMBER;
+BEGIN
+    -- verificam daca exista vreun sezon cu mai mult de 25 jucatori
+    SELECT COUNT(*)
+    INTO v_nr_jucatori
+    FROM (
+        SELECT id_sezon
+        FROM participare_sezon
+        GROUP BY id_sezon
+        HAVING COUNT(*) > 25
+    );
+
+    IF v_nr_jucatori > 0 THEN
+        RAISE_APPLICATION_ERROR(
+            -20110,
+            'Regulament La Liga incalcat: un lot nu poate depasi 25 de jucatori.'
+        );
+    END IF;
+END;
+/
+
+-- declansare
+INSERT INTO participare_sezon VALUES(4, 4, 31, 'Titular');
+
+-- Exercitiul 11
+CREATE OR REPLACE TRIGGER trg_validare_gol_lot
+BEFORE INSERT ON GOL
+FOR EACH ROW 
+DECLARE 
+    v_minute_marcator NUMBER;
+    v_minute_pasator  NUMBER;
+BEGIN 
+-- verificare marcator
+    BEGIN
+        SELECT minute_jucate 
+        INTO v_minute_marcator 
+        FROM inclus_in_lot
+        WHERE id_jucator = :NEW.id_marcator
+          AND id_meci = :NEW.id_meci;
+        
+        IF v_minute_marcator = 0 THEN 
+            RAISE_APPLICATION_ERROR(
+                -20002,
+                'Eroare. Jucatorul marcator a fost in lot, dar nu a intrat pe teren.'
+            );
+        END IF;
+    EXCEPTION -- nu exista marcator
+        WHEN NO_DATA_FOUND THEN 
+            RAISE_APPLICATION_ERROR(
+                -20001,
+                'Eroare. Jucatorul marcator nu a fost in lot pentru acest meci.'
+            );
+    END;
+-- verificare pasator
+    IF :NEW.id_pasator IS NOT NULL THEN
+        BEGIN
+            SELECT minute_jucate
+            INTO v_minute_pasator
+            FROM inclus_in_lot
+            WHERE id_jucator = :NEW.id_pasator
+              AND id_meci = :NEW.id_meci;
+
+            IF v_minute_pasator = 0 THEN
+                RAISE_APPLICATION_ERROR(
+                    -20004,
+                    'Eroare. Jucatorul pasator a fost in lot, dar nu a intrat pe teren.'
+                );
+            END IF;
+        EXCEPTION -- nu exista pasator
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(
+                    -20003,
+                    'Eroare. Jucatorul pasator nu a fost in lot pentru acest meci.'
+                );
+        END;
+    END IF;
+END;
+
+
+-- testare trigger 
+-- 1) Jucatorul nu e in lot pt meci
+
+INSERT INTO gol (id_gol, id_marcator, id_meci, tip_gol, minut, repriza)
+VALUES (2, 99, 100, 'Actiune', 30, 1);
+-- 2) Jucatorul e in lot dar are minute_jucate = 0
+INSERT INTO inclus_in_lot (id_jucator, id_meci, titular, minute_jucate)
+VALUES (2, 10, 'N', 0);
+
+INSERT INTO gol (id_gol, id_marcator, id_meci, tip_gol, minut, repriza)
+VALUES (3, 2, 10, 'Actiune', 10, 1);
+
+
+-- 3) Pasator
+INSERT INTO gol (id_gol, id_marcator, id_pasator, id_meci, tip_gol, minut, repriza)
+VALUES (4, 1, 2, 10, 'Actiune', 40, 2);
+
+
+
+
+-- 12 - Trigger LDD
+
+CREATE OR REPLACE TRIGGER trg_stergere_tabel 
+BEFORE DROP ON SCHEMA
+BEGIN
+    IF  ora_dict_obj_type = 'TABLE' AND LOWER(ora_dict_obj_name) = 'jucator' THEN
+        RAISE_APPLICATION_ERROR(-20900,
+        'Nu puteti sterge tabela JUCATOR!');
+    END IF;
+END;
+/
+-- testare
+drop table jucator;
+
+
